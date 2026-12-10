@@ -1,0 +1,12 @@
+CREATE TABLE accounts (id TEXT PRIMARY KEY, user_id TEXT UNIQUE, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('Founder','Manager','Sales')), active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
+CREATE UNIQUE INDEX one_founder ON accounts(role) WHERE role='Founder';
+CREATE UNIQUE INDEX account_email_normalized ON accounts(lower(email));
+CREATE TABLE leads (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES accounts(id), stage TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX leads_owner ON leads(owner_id);
+CREATE TABLE activities (id TEXT PRIMARY KEY, actor_id TEXT NOT NULL REFERENCES accounts(id), lead_id TEXT, action TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE leads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE activities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON accounts, leads, activities, settings FROM anon, authenticated;
