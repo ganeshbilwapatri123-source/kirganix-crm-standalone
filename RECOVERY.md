@@ -1,5 +1,20 @@
 # Password recovery configuration
 
+## Default email templates (no custom SMTP required)
+
+Send a fresh recovery email from Authentication → Users → Founder → Send
+password recovery. Do not open the email link. Open the CRM `/reset-password`
+page, right-click the email's Reset password link → Copy link address, and
+paste it into the Recovery link field. Enter and confirm a new password.
+The server extracts the one-use token only from the configured Supabase
+project's HTTPS `/auth/v1/verify` recovery link and verifies it with Supabase.
+Never paste a recovery link in chat or open it first (opening consumes it).
+
+## Optional custom email template
+
+The following is optional and requires custom SMTP if the dashboard restricts
+template editing. It is not necessary for the default-email flow above.
+
 In this project's Supabase Authentication → Emails → Reset Password template,
 replace the default recovery link with this link (keep the template variable):
 

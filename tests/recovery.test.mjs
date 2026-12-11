@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recoverPassword} from '../server/recovery.mjs';
+import {recoverPassword,tokenFromRecoveryLink} from '../server/recovery.mjs';
 import {createApplication} from '../server/app.mjs';
 const tokenHash='a'.repeat(64),newPassword='test-only-new-passphrase';
+test('default recovery links are accepted only for the configured provider and recovery type',()=>{
+  const provider='https://example.supabase.co',link=provider+'/auth/v1/verify?type=recovery&token='+tokenHash;
+  assert.equal(tokenFromRecoveryLink(link,provider),tokenHash);
+  for(const bad of [link.replace('type=recovery','type=magiclink'),link.replace('https:','http:'),link.replace('example.supabase.co','evil.example'),link.replace('/auth/v1/verify','/other'),'not a url'])assert.equal(tokenFromRecoveryLink(bad,provider),null);
+});
+test('default recovery email can reset without a custom email template',async()=>{
+  const f=fixture();f.env={SUPABASE_URL:'https://example.supabase.co'};f.body={recoveryLink:f.env.SUPABASE_URL+'/auth/v1/verify?type=recovery&token='+tokenHash,newPassword};assert.equal((await recoverPassword(f)).status,200);
+});
 function fixture({active=1,invalid=false,providerFailure=false}={}){
   const calls=[];let used=false;
   return {calls,body:{tokenHash,newPassword},

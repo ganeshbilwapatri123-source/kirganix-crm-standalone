@@ -2,12 +2,20 @@ import {randomUUID} from 'node:crypto';
 import {validPassword} from './security.mjs';
 
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-export async function recoverPassword({body,auth,admin,DB}) {
+export function tokenFromRecoveryLink(value,supabaseURL) {
+  try {
+    const link=new URL(value),provider=new URL(supabaseURL);
+    if(link.protocol!=='https:'||link.origin!==provider.origin||link.pathname!=='/auth/v1/verify'||link.searchParams.get('type')!=='recovery')return null;
+    return link.searchParams.get('token')||link.searchParams.get('token_hash');
+  }catch{return null;}
+}
+export async function recoverPassword({body,auth,admin,DB,env}) {
   if(!validPassword(body?.newPassword))return reply({error:'Use a password with 12–128 characters.'},400);
-  if(typeof body.tokenHash!=='string'||!/^[a-zA-Z0-9_-]{32,512}$/.test(body.tokenHash))return reply({error:'Open a fresh password recovery link from your email.'},400);
+  const tokenHash=body.tokenHash||tokenFromRecoveryLink(body.recoveryLink,env?.SUPABASE_URL);
+  if(typeof tokenHash!=='string'||!/^[a-zA-Z0-9_-]{32,512}$/.test(tokenHash))return reply({error:'Copy the Reset password link from a fresh recovery email and paste it here without opening it.'},400);
   // Only a one-use recovery token can authorize this operation. An existing
   // login session, setup token, or arbitrary provider user ID is insufficient.
-  const verified=await auth.auth.verifyOtp({token_hash:body.tokenHash,type:'recovery'});
+  const verified=await auth.auth.verifyOtp({token_hash:tokenHash,type:'recovery'});
   const user=verified.data?.user;
   if(verified.error||!user)return reply({error:'This recovery link has expired or was already used. Request a new one.'},400);
   try {
